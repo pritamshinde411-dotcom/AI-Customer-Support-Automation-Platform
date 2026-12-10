@@ -1,0 +1,41 @@
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"
+
+  ai-service:
+    build: ./ai-service
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+    ports:
+      - "8001:8000"
+
+  backend:
+    build: ./backend-node
+    environment:
+      PORT: 5001
+      MONGODB_URI: mongodb://mongo:27017/customer_support
+      AI_SERVICE_URL: http://ai-service:8000
+    depends_on:
+      - mongo
+      - ai-service
+    ports:
+      - "5001:5001"
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:5001/api
+    depends_on:
+      - backend
+    ports:
+      - "5174:5173"
+
+volumes:
+  mongo_data:
